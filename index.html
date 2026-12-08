@@ -164,6 +164,20 @@
   #certDropZone { border: 2px dashed #94a3b8; border-radius: 12px; background: #f8fafc; padding: 26px 16px; text-align: center; color: #475569; cursor: pointer; font-size: 14.5px; font-weight: 600; transition: all 0.15s; }
   #certDropZone:hover, #certDropZone.cert-dz-over { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
   #certDropZone .dz-sub { display: block; font-size: 12.5px; font-weight: 400; color: #94a3b8; margin-top: 4px; }
+  #myCertDropZone { border: 2px dashed #16a34a; border-radius: 12px; background: #f0fdf4; padding: 26px 16px; text-align: center; color: #166534; cursor: pointer; font-size: 15px; font-weight: 700; transition: all 0.15s; }
+  #myCertDropZone:hover, #myCertDropZone.cert-dz-over { border-color: #15803d; background: #dcfce7; }
+  #myCertDropZone .dz-sub { display: block; font-size: 12.5px; font-weight: 400; color: #4d7c5f; margin-top: 4px; }
+  .my-cert-item { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-top: 10px; }
+  .my-cert-item.ok { border-color: #86efac; }
+  .my-cert-item.bad { border-color: #fecaca; }
+  .my-cert-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+  .my-cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; margin: 10px 0 6px; font-size: 13.5px; }
+  .my-cert-grid .lab { display: block; font-size: 11.5px; color: #94a3b8; font-weight: bold; }
+  .my-cert-grid .miss { color: #b91c1c; font-weight: bold; }
+  .my-cert-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 13.5px; }
+  .my-cert-row select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; max-width: 100%; }
+  details.cert-adv { margin-top: 24px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px 14px 12px; background: #fcfdff; }
+  details.cert-adv > summary { cursor: pointer; font-weight: bold; color: #334155; padding: 10px 0; font-size: 14.5px; }
   .cert-note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: #92400e; line-height: 1.7; margin-top: 10px; }
   .cert-run-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px 0; }
   .cert-run-row .btn { width: auto; flex: 1 1 140px; }
@@ -510,6 +524,21 @@ table.data-table{font-size:16px !important}
     <p class="section-sub">해당하는 교육의 [이수결과 입력]을 눌러 실제로 이용한 이수 사이트·교육과정명을 고르고, 이수기관과 이수일자를 입력해 저장하세요. <strong>한 번 저장한 이수 기록은 본인도 수정·삭제할 수 없습니다.</strong> 잘못 제출했다면 총괄관리자에게 정정을 요청해주세요.</p>
     <div id="empCourseList"></div>
 
+    <div class="section-heading">내 이수증으로 간편 제출</div>
+    <p class="section-sub">이수증 PDF를 올리면 <strong>이수증 형식을 자동으로 알아보고</strong> 성명·교육과정·이수기관·이수일자·이수증번호를 읽어 <strong>내 이수현황</strong>에 반영합니다. <strong>올리기 → 읽은 값 확인 → 제출</strong> 세 단계로 끝납니다. 이수증 속 성명이 내 이름과 같을 때만 제출할 수 있습니다.</p>
+    <div class="card-box">
+      <div id="myCertDropZone">📄 내 이수증 PDF를 여기로 끌어다 놓거나 클릭해서 선택하세요<span class="dz-sub">PDF만 가능 · 여러 개 가능 · 파일은 이 브라우저 안에서만 읽고 저장하지 않습니다</span></div>
+      <input type="file" id="myCertFiles" accept=".pdf" multiple style="display:none;" />
+      <p class="form-hint" style="margin-top:8px;">글자를 바로 읽을 수 없는 PDF(이미지로 저장된 이수증 등)는 OCR로 읽기 때문에 파일당 수 초~수십 초 더 걸립니다.</p>
+      <div id="myCertList"></div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button type="button" class="btn btn-excel" id="myCertBtnSubmit" onclick="myCertSubmit()" disabled>📤 제출 가능한 이수증 제출</button>
+        <button type="button" class="btn btn-secondary" id="myCertBtnClear" onclick="myCertClear()" disabled>목록 비우기</button>
+      </div>
+    </div>
+
+    <details class="cert-adv">
+    <summary>🗂️ 여러 사람 이수증을 한꺼번에 올리기 (서무 담당자용 · 고급)</summary>
     <div class="section-heading">이수증 추출 결과 엑셀 제출</div>
     <div class="card-box">
       <div id="certDropZone">📄 이수증 PDF 파일을 여기로 끌어다 놓거나 클릭해서 선택하세요<span class="dz-sub">PDF 파일만 추가할 수 있습니다 (여러 개 선택 가능)</span></div>
@@ -533,6 +562,7 @@ table.data-table{font-size:16px !important}
     </div>
     <p class="form-hint" style="margin:0 0 8px 2px;">글자를 바로 읽을 수 없는 PDF(이미지로 저장된 이수증 등)는 자동으로 OCR로 읽으며, 파일당 수 초~수십 초 더 걸립니다. 파일은 이 브라우저 안에서만 처리됩니다.</p>
     <div class="table-wrap"><table class="data-table"><thead id="certSheetHead"></thead><tbody id="certSheetBody"></tbody></table></div>
+    </details>
 
     <div class="section-heading">부서 이수결과 일괄 등록 (서무 담당자용)</div>
     <p class="section-sub">
@@ -2311,6 +2341,7 @@ function normalizeCertDate(s) {
        name       : 프리셋 목록에 표시될 이름
        removeWord : 모든 추출값에서 지울 글자(파일관리자의 "결과값에서 삭제할 단어")
        activeCount: 화면에 보여줄 추출값 칸 수(최대 9)
+       detect     : 자동 판별용 기준 단어(이 단어가 모두 이수증에 있으면 이 프리셋으로 판별). 새 프리셋을 추가할 때 그 형식에만 있는 단어를 2~3개 적어주세요.
        digitPos   : OCR로 읽을 때 숫자·영문을 영어 전용 OCR로 다시 읽어 보정할 추출위치(0=사용 안 함, 1~9). 이수증번호처럼 숫자가 중요한 위치에 지정
        rules      : 파일관리자 프리셋의 rules 와 같은 형식(key/dir/idx/range/keyEnd), 1~9번째 = 추출값1~9
        field      : 그 추출값을 이수현황의 어느 항목으로 쓸지
@@ -2320,6 +2351,7 @@ const CERT_FIELD_LABEL = { affil: '소속', name: '성명', lecture: '강의명'
 const CERT_PRESETS = [
   {
     name: '나라배움터 등 계열 교육 수료증', removeWord: '에서', activeCount: 7, digitPos: 0,
+    detect: ['직급', '사람은', '수여합니다.'],
     rules: [
       { key: '소속', dir: 'after', idx: '1', range: 'line', field: 'affil' },
       { key: '직급', dir: 'after', idx: '1', range: 'word' },
@@ -2332,6 +2364,7 @@ const CERT_PRESETS = [
   },
   {
     name: '한국보건복지인재원 교육 수료증', removeWord: '', activeCount: 9, digitPos: 0,
+    detect: ['한국보건', '실시한', '인정시간'],
     rules: [
       { key: '속:', dir: 'after', idx: '1', range: 'line', field: 'affil' },
       { key: '름:', dir: 'after', idx: '1', range: 'line', field: 'name' },
@@ -2347,6 +2380,7 @@ const CERT_PRESETS = [
   {
     // ※ 3번째(')' 앞 4글자)가 무엇인지는 실제 수료증으로 확인이 필요합니다. 이 형식에는 소속이 없어 소속 항목은 비어 있습니다.
     name: '서울시평생학습포털 교육 수료증', removeWord: '', activeCount: 9, digitPos: 6,
+    detect: ['서울시평생학습포털', '강의명', '드립니다.'],
     rules: [
       { key: '성 명', dir: 'between', idx: '1', range: 'word', keyEnd: '(', field: 'name' },
       { key: '강의명', dir: 'after', idx: '1', range: 'line', field: 'lecture' },
@@ -2362,6 +2396,7 @@ const CERT_PRESETS = [
   {
     // ※ 1~4번째 ": " 위치가 각각 어떤 항목인지는 실제 수료증으로 확인이 필요합니다(추정값). 맞지 않으면 field 만 바꿔주세요.
     name: '경기도지식 교육 수료증', removeWord: '', activeCount: 9, digitPos: 6,
+    detect: ['경기도', '드립니다.'],
     rules: [
       { key: ': ', dir: 'after', idx: '1', range: 'word', field: 'name' },
       { key: ': ', dir: 'after', idx: '2', range: 'line', field: 'lecture' },
@@ -2378,7 +2413,7 @@ const CERT_PRESETS = [
 const CERT_MAX_ROWS = 400;
 const CERT_COURSE_MATCH_MIN = 0.6;   // 강의명 ↔ 등록 교육과정명 유사도 하한
 
-let certSheet = { items: [], presetIdx: -1, seq: 0 };
+let certSheet = { items: [], presetIdx: -1, seq: 0 };   // presetIdx -1 = 자동 판별(기본), 0 이상 = 직접 고른 프리셋
 function certSheetPreset() { return certSheet.presetIdx >= 0 ? CERT_PRESETS[certSheet.presetIdx] : null; }
 
 /* ---------------------- 항목 해석 · 매칭 ---------------------- */
@@ -2439,7 +2474,7 @@ function certAutoPerson(f) {
   return cands.length === 1 ? certPersonKey(cands[0]) : '';
 }
 function certAutoMap(it) {
-  const preset = certSheetPreset();
+  const preset = CERT_PRESETS[it.presetIdx];
   if (!preset || it.status !== 'done') { it.map = { courseId: '', personKey: '' }; return; }
   const f = certFieldsOf(it, preset);
   it.map = { courseId: certAutoCourse(f.lecture), personKey: certAutoPerson(f) };
@@ -2451,9 +2486,9 @@ function certExistingKeys() {
 }
 /* 한 건이 이수현황에 반영될 수 있는지 판단 */
 function certReflectOf(it, existing) {
-  const preset = certSheetPreset();
-  if (!preset) return { ok: false, reason: '프리셋 선택 필요' };
   if (it.status !== 'done') return { ok: false, reason: '읽기 전이거나 실패' };
+  const preset = CERT_PRESETS[it.presetIdx];
+  if (!preset) return { ok: false, reason: '이수증 형식 미판별' };
   const f = certFieldsOf(it, preset);
   const course = (state.employeeCourseCache || {})[it.map.courseId];
   if (!course) return { ok: false, reason: '의무교육을 찾지 못함 - 직접 선택', f };
@@ -2469,8 +2504,9 @@ function certReflectOf(it, existing) {
 function initCertSheetUi() {
   const sel = document.getElementById('certPresetSelect');
   if (!sel) return;
-  sel.innerHTML = '<option value="">- 이수증 프리셋을 선택하세요 -</option>' +
+  sel.innerHTML = '<option value="auto">자동 판별 (권장)</option>' +
     CERT_PRESETS.map((p, i) => `<option value="${i}">${escHtml(p.name)}</option>`).join('');
+  sel.value = 'auto';
   const dz = document.getElementById('certDropZone');
   const fi = document.getElementById('certSheetFiles');
   dz.addEventListener('click', () => fi.click());
@@ -2485,19 +2521,21 @@ function initCertSheetUi() {
 function populateCertSheetCourses() {
   certSheet.items.forEach(it => { if (!it.mapTouched) certAutoMap(it); });
   renderCertSheet();
+  if (window.myCertRemap) myCertRemap();
 }
 
 function resetCertSheet() {
   certSheet.items = [];
   const ps = document.getElementById('certPresetSelect');
-  if (ps) ps.value = '';
+  if (ps) ps.value = 'auto';
   certSheet.presetIdx = -1;
   renderCertSheet();
+  if (window.myCertClear) myCertClear(true);
 }
 
 function onCertPresetChange(v) {
-  certSheet.presetIdx = v === '' ? -1 : parseInt(v, 10);
-  certSheet.items.forEach(it => { it.status = 'ready'; it.vals = []; it.err = ''; it.map = { courseId: '', personKey: '' }; it.mapTouched = false; });
+  certSheet.presetIdx = (v === '' || v === 'auto') ? -1 : parseInt(v, 10);
+  certSheet.items.forEach(it => { it.status = 'ready'; it.vals = []; it.presetIdx = -1; it.err = ''; it.map = { courseId: '', personKey: '' }; it.mapTouched = false; });
   renderCertSheet();
 }
 
@@ -2506,7 +2544,7 @@ function certSheetAddFiles(fileList) {
   for (const f of Array.from(fileList || [])) {
     if (!f.name.toLowerCase().endsWith('.pdf')) { skippedType++; continue; }
     if (certSheet.items.some(it => it.file.name === f.name)) { skippedDup++; continue; }
-    certSheet.items.push({ id: ++certSheet.seq, file: f, status: 'ready', vals: [], err: '', selected: false, map: { courseId: '', personKey: '' }, mapTouched: false });
+    certSheet.items.push({ id: ++certSheet.seq, file: f, status: 'ready', presetIdx: -1, vals: [], err: '', selected: false, map: { courseId: '', personKey: '' }, mapTouched: false });
   }
   if (skippedType) alert('PDF로 저장한 이수증만 추가할 수 있습니다. (PDF가 아닌 파일 ' + skippedType + '개 제외)');
   if (skippedDup) alert('이미 목록에 있는 파일명 ' + skippedDup + '개는 제외했습니다.');
@@ -2531,19 +2569,33 @@ function certSheetHasProblem(it, preset) {
   return preset.rules.some((r, i) => r.key && (!it.vals[i] || it.vals[i] === '미확인'));
 }
 
+const CERT_FIELD_ORDER = ['affil', 'name', 'lecture', 'date', 'org', 'number'];
+/* 항목(소속·성명·강의명·수료날짜·발급기관·번호)에 해당하는 원본 추출값 */
+function certFieldRaw(it, field) {
+  const preset = CERT_PRESETS[it.presetIdx];
+  if (!preset) return '';
+  for (let i = 0; i < preset.rules.length; i++) if (preset.rules[i].field === field) return it.vals[i] || '';
+  return '';
+}
+
 function renderCertSheet() {
   const tbody = document.getElementById('certSheetBody');
   if (!tbody) return;
-  const preset = certSheetPreset();
-  const cols = preset ? preset.activeCount : 9;
+  const manual = certSheet.presetIdx >= 0;
+  const mPreset = manual ? CERT_PRESETS[certSheet.presetIdx] : null;
+  const cols = manual ? mPreset.activeCount : CERT_FIELD_ORDER.length;
   const head = document.getElementById('certSheetHead');
   let h = '<tr><th style="width:36px;"><input type="checkbox" style="width:auto;" onchange="certSheetToggleAll(this.checked)" ' +
     (certSheet.items.length && certSheet.items.every(it => it.selected) ? 'checked' : '') + ' /></th><th style="width:44px;">번호</th><th>파일명</th>';
   for (let n = 1; n <= cols; n++) {
-    const lab = preset && preset.rules[n - 1] && preset.rules[n - 1].field ? CERT_FIELD_LABEL[preset.rules[n - 1].field] : '';
-    h += '<th>추출값 ' + n + (lab ? '<div class="form-hint" style="margin:0;">' + lab + '</div>' : '') + '</th>';
+    if (manual) {
+      const lab = mPreset.rules[n - 1] && mPreset.rules[n - 1].field ? CERT_FIELD_LABEL[mPreset.rules[n - 1].field] : '';
+      h += '<th>추출값 ' + n + (lab ? '<div class="form-hint" style="margin:0;">' + lab + '</div>' : '') + '</th>';
+    } else {
+      h += '<th>' + CERT_FIELD_LABEL[CERT_FIELD_ORDER[n - 1]] + '</th>';
+    }
   }
-  head.innerHTML = h + '<th style="width:80px;">상태</th><th style="min-width:170px;">이수현황에 반영할 의무교육</th><th style="min-width:130px;">반영할 직원</th><th style="min-width:150px;">반영 결과</th></tr>';
+  head.innerHTML = h + '<th style="min-width:120px;">이수증 형식</th><th style="width:80px;">상태</th><th style="min-width:170px;">이수현황에 반영할 의무교육</th><th style="min-width:130px;">반영할 직원</th><th style="min-width:150px;">반영 결과</th></tr>';
 
   const stLabel = { ready: '대기중', processing: '처리중', ocr: 'OCR 인식중', done: '완료', failed: '실패' };
   const courses = Object.values(state.employeeCourseCache || {});
@@ -2552,10 +2604,11 @@ function renderCertSheet() {
   tbody.innerHTML = certSheet.items.map((it, idx) => {
     let cells = '';
     for (let n = 0; n < cols; n++) {
-      const v = it.vals[n];
+      const v = manual ? it.vals[n] : certFieldRaw(it, CERT_FIELD_ORDER[n]);
       const bad = v === '미확인';
       cells += `<td style="${bad ? 'color:#b91c1c; font-weight:bold;' : ''}">${v ? escHtml(v) : '-'}</td>`;
     }
+    const fmt = (it.status === 'done' && CERT_PRESETS[it.presetIdx]) ? escHtml(CERT_PRESETS[it.presetIdx].name) : '-';
     const badge = it.status === 'done' ? 'badge-ok' : (it.status === 'failed' ? 'badge-no' : 'badge-type');
     let mapCells = '<td>-</td><td>-</td><td>-</td>';
     if (it.status === 'done') {
@@ -2566,9 +2619,9 @@ function renderCertSheet() {
       mapCells = `<td>${cSel}</td><td>${pSel}</td><td>${res}</td>`;
     }
     return `<tr><td><input type="checkbox" style="width:auto;" ${it.selected ? 'checked' : ''} onchange="certSheetToggle(${it.id}, this.checked)" /></td>
-      <td>${idx + 1}</td><td>${escHtml(it.file.name)}</td>${cells}
+      <td>${idx + 1}</td><td>${escHtml(it.file.name)}</td>${cells}<td>${fmt}</td>
       <td><span class="badge ${badge}">${stLabel[it.status]}</span>${it.err ? '<div class="form-hint" style="color:#b91c1c;">' + escHtml(it.err) + '</div>' : ''}</td>${mapCells}</tr>`;
-  }).join('') || `<tr><td colspan="${cols + 7}" style="text-align:center; color:#94a3b8;">올린 이수증이 없습니다.</td></tr>`;
+  }).join('') || `<tr><td colspan="${cols + 8}" style="text-align:center; color:#94a3b8;">올린 이수증이 없습니다.</td></tr>`;
   const has = certSheet.items.length > 0, sel = certSheet.items.some(it => it.selected);
   document.getElementById('certBtnRun').disabled = !has;
   document.getElementById('certBtnSelRe').disabled = !sel;
@@ -2576,38 +2629,107 @@ function renderCertSheet() {
   document.getElementById('certBtnSubmit').disabled = !has;
 }
 
+/* ---------------------- 이수증 형식 자동 판별 + 한 건 처리 ---------------------- */
+/* 각 프리셋의 detect(기준 단어)가 이수증 글자에 모두 있는지 보고, 가장 잘 맞는 프리셋을 고른다.
+   같은 점수면 실제로 추출값(소속·성명·강의명 등)이 더 많이 읽히는 쪽을 택한다. 못 정하면 -1 */
+function certDetectPreset(ex) {
+  const texts = [ex.text, ...(ex.alts || []), ex.digitText].filter(Boolean);
+  const cands = [];
+  CERT_PRESETS.forEach((p, i) => {
+    const det = p.detect || [];
+    if (!det.length) return;
+    const hit = det.filter(k => texts.some(t => certFindNth(t, k, '1'))).length;
+    const ratio = hit / det.length;
+    if (ratio < 0.66) return;
+    const fieldScore = p.rules.filter(r => r.field && r.key).filter(r => { const v = certParseAny(ex, r, 0, 0); return v && v !== '미확인'; }).length;
+    cands.push({ i, ratio, fieldScore, n: det.length });
+  });
+  cands.sort((a, b) => b.ratio - a.ratio || b.fieldScore - a.fieldScore || b.n - a.n);
+  const best = cands.find(c => c.fieldScore >= 3);
+  return best ? best.i : -1;
+}
+
+/* PDF 한 개를 읽어(글자층/OCR) 프리셋(forcedIdx<0이면 자동 판별)대로 추출값 1~9를 채운다. it.presetIdx, it.vals 설정 */
+async function certProcessItem(it, forcedIdx, onOcr) {
+  const useDigit = forcedIdx >= 0
+    ? (CERT_PRESETS[forcedIdx].digitPos || 0) > 0
+    : CERT_PRESETS.some(p => (p.digitPos || 0) > 0);
+  const ex = await certPdfExtract(it.file, useDigit, onOcr);
+  let idx = forcedIdx;
+  if (idx < 0) {
+    idx = certDetectPreset(ex);
+    if (idx < 0) throw new Error('이수증 형식을 자동으로 알아보지 못했습니다. (등록되지 않은 형식이거나 글자를 잘 읽지 못한 경우입니다)');
+  }
+  const preset = CERT_PRESETS[idx];
+  const vals = [];
+  for (let i = 0; i < 9; i++) {
+    const rule = preset.rules[i];
+    let v = rule && rule.key ? certParseAny(ex, rule, i + 1, preset.digitPos || 0) : '';
+    if (v && v !== '미확인' && preset.removeWord && v.indexOf(preset.removeWord) !== -1) v = v.split(preset.removeWord).join('').trim();
+    vals.push(v || '');
+  }
+  it.presetIdx = idx; it.vals = vals;
+}
+
 async function runCertSheet(mode) {
-  const preset = certSheetPreset();
-  if (!preset) return alert('먼저 프리셋 목록에서 이수증 형식을 선택해주세요.');
+  const forced = certSheet.presetIdx;   // -1 이면 이수증마다 형식을 자동 판별
   const targets = certSheet.items.filter(it => mode === 'selected' ? it.selected : true);
   if (!targets.length) return;
   ['certBtnRun', 'certBtnSelRe', 'certBtnDel', 'certBtnSubmit'].forEach(id => document.getElementById(id).disabled = true);
   for (const it of targets) {
     it.status = 'processing'; it.err = ''; renderCertSheet();
     try {
-      const ex = await certPdfExtract(it.file, (preset.digitPos || 0) > 0, () => { it.status = 'ocr'; renderCertSheet(); });
-      it.status = 'processing';
-      const vals = [];
-      for (let i = 0; i < 9; i++) {
-        const rule = preset.rules[i];
-        let v = rule && rule.key ? certParseAny(ex, rule, i + 1, preset.digitPos || 0) : '';
-        if (v && v !== '미확인' && preset.removeWord && v.indexOf(preset.removeWord) !== -1) v = v.split(preset.removeWord).join('').trim();
-        vals.push(v || '');
-      }
-      it.vals = vals; it.status = 'done'; it.mapTouched = false;
+      await certProcessItem(it, forced, () => { it.status = 'ocr'; renderCertSheet(); });
+      it.status = 'done'; it.mapTouched = false;
       certAutoMap(it);
     } catch (e) {
       console.error(e);
-      it.vals = []; it.status = 'failed'; it.err = e.message || '읽기 실패';
+      it.vals = []; it.presetIdx = -1; it.status = 'failed'; it.err = e.message || '읽기 실패';
       it.map = { courseId: '', personKey: '' };
     }
     renderCertSheet();
   }
 }
 
+/* 이수현황(records)에 저장할 문서 내용 */
+function certBuildPayload(it, r, preset, info, isSelf) {
+  let certOrg = r.f.org;
+  if (!certOrg && (r.course.certOrgs || []).length === 1) certOrg = r.course.certOrgs[0];
+  return {
+    courseId: r.course.id, courseName: r.f.lecture, site: (r.course.sites || [])[0] || '',
+    employeeUid: isSelf ? state.uid : null,
+    deptId: state.deptId, deptName: state.deptName, team: info.team,
+    employeeName: info.name, employeeCode: info.employeeCode,
+    certOrg: certOrg || '', certNumber: r.f.number, certDate: r.f.dateIso,
+    certAffiliation: r.f.affil || '',
+    inputMethod: 'cert', certPreset: preset.name, certFileName: it.file.name,
+    submittedByUid: state.uid, submittedByName: state.employeeName, submittedByRole: isSelf ? 'self' : 'proxy',
+    submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+}
+
+/* 제출한 추출값1~9 원본을 제출 내역으로도 보관 (담당자가 의무교육별로 내려받을 수 있음). 실패 시 안내 문구 반환 */
+async function certArchiveSheet(okItems) {
+  const orgRef = db.collection('institutions').doc(state.orgId);
+  const rows = okItems.map(it => {
+    const o = { cid: (it.map ? it.map.courseId : it.courseId) || '', p: CERT_PRESETS[it.presetIdx] ? CERT_PRESETS[it.presetIdx].name : '' };
+    for (let i = 0; i < 9; i++) o['c' + (i + 1)] = it.vals[i] || '';
+    return o;
+  });
+  const names = [...new Set(rows.map(r => r.p).filter(Boolean))];
+  try {
+    await orgRef.collection('certSheets').add({
+      courseIds: [...new Set(rows.map(r => r.cid).filter(Boolean))], presetName: names.join(' / '),
+      deptId: state.deptId || '', deptName: state.deptName || '',
+      submittedByUid: state.uid, submittedByName: state.employeeName || '',
+      fileCount: okItems.length, rows,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    return '';
+  } catch (e) { console.error(e); return '\n(제출 내역 보관에는 실패했습니다: ' + e.message + ')'; }
+}
+
 async function submitCertSheet() {
-  const preset = certSheetPreset();
-  if (!preset) return alert('먼저 프리셋 목록에서 이수증 형식을 선택해주세요.');
   if (!certSheet.items.length) return alert('먼저 이수증을 올리고 실행해주세요.');
   if (certSheet.items.some(it => it.status === 'ready' || it.status === 'processing' || it.status === 'ocr')) return alert('아직 실행하지 않은 파일이 있습니다. 먼저 [전체 실행]을 눌러주세요.');
   const okItems = certSheet.items.filter(it => it.status === 'done');
@@ -2619,7 +2741,7 @@ async function submitCertSheet() {
   const willReflect = reflect.filter(x => x.r.ok);
   if (!willReflect.length) return alert('이수현황에 반영할 수 있는 건이 없습니다. 표의 "반영 결과"에 표시된 사유를 확인하고, 의무교육·직원을 직접 선택하거나 다시 실행해주세요.');
 
-  const problems = certSheet.items.filter(it => certSheetHasProblem(it, preset));
+  const problems = certSheet.items.filter(it => certSheetHasProblem(it, CERT_PRESETS[it.presetIdx]));
   if (problems.length) {
     alert('추출값이 제대로 추출되지 않은 파일이 ' + problems.length + '개 있습니다. (빨간색 "미확인" 또는 "실패" 표시)\n[선택한 파일만 재실행] 또는 [전체 실행]으로 다시 실행해 확인해보시길 권장합니다.');
   }
@@ -2631,35 +2753,12 @@ async function submitCertSheet() {
   for (const { it, r } of willReflect) {
     const info = { employeeCode: r.person.employeeCode || '', deptName: state.deptName, team: r.person.team || '', name: r.person.name };
     const isSelf = certPersonKey(r.person) === ownKey;
-    let certOrg = r.f.org;
-    if (!certOrg && (r.course.certOrgs || []).length === 1) certOrg = r.course.certOrgs[0];
-    const payload = {
-      courseId: r.course.id, courseName: r.f.lecture, site: (r.course.sites || [])[0] || '',
-      employeeUid: isSelf ? state.uid : null,
-      deptId: state.deptId, deptName: state.deptName, team: info.team,
-      employeeName: info.name, employeeCode: info.employeeCode,
-      certOrg: certOrg || '', certNumber: r.f.number, certDate: r.f.dateIso,
-      certAffiliation: r.f.affil || '',
-      inputMethod: 'cert', certPreset: preset.name, certFileName: it.file.name,
-      submittedByUid: state.uid, submittedByName: state.employeeName, submittedByRole: isSelf ? 'self' : 'proxy',
-      submittedAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
+    const payload = certBuildPayload(it, r, CERT_PRESETS[it.presetIdx], info, isSelf);
     try { await orgRef.collection('records').doc(recordDocId(r.course.id, info)).set(payload); saved++; }
     catch (e) { dupe++; }
   }
 
-  // 제출한 추출값1~9 원본은 제출 내역으로도 보관 (담당자가 의무교육별로 내려받을 수 있음)
-  const rows = okItems.map(it => { const o = { cid: it.map.courseId || '' }; for (let i = 0; i < 9; i++) o['c' + (i + 1)] = it.vals[i] || ''; return o; });
-  let sheetMsg = '';
-  try {
-    await orgRef.collection('certSheets').add({
-      courseIds: [...new Set(rows.map(r => r.cid).filter(Boolean))], presetName: preset.name,
-      deptId: state.deptId || '', deptName: state.deptName || '',
-      submittedByUid: state.uid, submittedByName: state.employeeName || '',
-      fileCount: okItems.length, rows,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  } catch (e) { console.error(e); sheetMsg = '\n(제출 내역 보관에는 실패했습니다: ' + e.message + ')'; }
+  const sheetMsg = await certArchiveSheet(okItems);
 
   alert('이수현황 반영 ' + saved + '건, 이미 제출되어 건너뜀 ' + dupe + '건, 반영 불가 ' + (okItems.length - willReflect.length) + '건' + sheetMsg);
   certSheet.items = [];
@@ -2674,7 +2773,8 @@ let certSheetsModalCourse = { id: null, name: '' }, certSheetsCache = [];
 
 function certSheetToAoa(rows) {
   const header = []; for (let n = 1; n <= 9; n++) header.push('추출값' + n);
-  return [header, ...rows.map(r => { const a = []; for (let n = 1; n <= 9; n++) a.push(r['c' + n] || ''); return a; })];
+  header.push('이수증 형식');
+  return [header, ...rows.map(r => { const a = []; for (let n = 1; n <= 9; n++) a.push(r['c' + n] || ''); a.push(r.p || ''); return a; })];
 }
 function certSheetRowsFor(s) { return (s.rows || []).filter(r => r.cid === certSheetsModalCourse.id); }
 function certSheetFileSafe(s) { return String(s || '').replace(/[\\/:*?"<>|]+/g, '_').trim(); }
@@ -2726,7 +2826,151 @@ async function deleteCertSheet(id) {
   refreshCertSheetsModal();
 }
 
+/* =====================================================================
+   🙋 내 이수증으로 간편 제출 (직원 본인용)
+   - 올린 PDF마다 이수증 형식을 자동 판별해 값을 읽고, 이수증 속 성명이 내 이름일 때만 내 이수현황에 반영합니다.
+   - 읽는 작업은 한 번에 하나씩 차례로 진행됩니다(OCR 부담을 줄이기 위해).
+===================================================================== */
+let myCert = { items: [], seq: 0, chain: Promise.resolve() };
+
+function initMyCertUi() {
+  const dz = document.getElementById('myCertDropZone');
+  const fi = document.getElementById('myCertFiles');
+  if (!dz || !fi) return;
+  dz.addEventListener('click', () => fi.click());
+  fi.addEventListener('change', () => { myCertAddFiles(fi.files); fi.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('cert-dz-over'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('cert-dz-over'); }));
+  dz.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files) myCertAddFiles(e.dataTransfer.files); });
+  myCertRender();
+}
+
+function myCertAddFiles(fileList) {
+  let skippedType = 0, skippedDup = 0;
+  const added = [];
+  for (const f of Array.from(fileList || [])) {
+    if (!f.name.toLowerCase().endsWith('.pdf')) { skippedType++; continue; }
+    if (myCert.items.some(it => it.file.name === f.name)) { skippedDup++; continue; }
+    const it = { id: ++myCert.seq, file: f, status: 'ready', presetIdx: -1, vals: [], err: '', courseId: '', courseTouched: false, nameOverride: false };
+    myCert.items.push(it); added.push(it);
+  }
+  if (skippedType) alert('PDF로 저장한 이수증만 추가할 수 있습니다. (PDF가 아닌 파일 ' + skippedType + '개 제외)');
+  if (skippedDup) alert('이미 목록에 있는 파일명 ' + skippedDup + '개는 제외했습니다.');
+  myCertRender();
+  added.forEach(it => { myCert.chain = myCert.chain.then(() => myCertProcess(it)); });
+}
+
+async function myCertProcess(it) {
+  if (!myCert.items.includes(it)) return;   // 읽기 전에 목록에서 지워진 파일
+  it.status = 'processing'; it.err = ''; myCertRender();
+  try {
+    await certProcessItem(it, -1, () => { it.status = 'ocr'; myCertRender(); });
+    it.status = 'done';
+    it.courseId = certAutoCourse(certFieldsOf(it, CERT_PRESETS[it.presetIdx]).lecture);
+  } catch (e) {
+    console.error(e);
+    it.vals = []; it.presetIdx = -1; it.status = 'failed'; it.err = e.message || '읽기 실패';
+  }
+  myCertRender();
+}
+
+// 교육과정 목록이 새로 불러와지면 아직 직접 고르지 않은 항목의 의무교육 자동 매칭을 다시 계산
+function myCertRemap() {
+  myCert.items.forEach(it => {
+    if (it.status === 'done' && !it.courseTouched) it.courseId = certAutoCourse(certFieldsOf(it, CERT_PRESETS[it.presetIdx]).lecture);
+  });
+  myCertRender();
+}
+
+function myCertSetCourse(id, v) { const it = myCert.items.find(x => x.id === id); if (it) { it.courseId = v; it.courseTouched = true; myCertRender(); } }
+function myCertSetOverride(id, checked) { const it = myCert.items.find(x => x.id === id); if (it) { it.nameOverride = checked; myCertRender(); } }
+function myCertRemove(id) { myCert.items = myCert.items.filter(x => x.id !== id); myCertRender(); }
+function myCertClear(silent) {
+  if (!silent && myCert.items.length && !confirm('올린 이수증 목록을 모두 비울까요?')) return;
+  myCert.items = [];
+  myCertRender();
+}
+
+/* 한 건이 내 이수현황에 반영될 수 있는지 판단 (성명이 내 이름과 같아야 함) */
+function myCertReflectOf(it, existing) {
+  if (it.status !== 'done') return { ok: false, reason: '읽기 전이거나 실패' };
+  const preset = CERT_PRESETS[it.presetIdx];
+  if (!preset) return { ok: false, reason: '이수증 형식 미판별' };
+  const f = certFieldsOf(it, preset);
+  const course = (state.employeeCourseCache || {})[it.courseId];
+  if (!course) return { ok: false, reason: '해당하는 의무교육을 찾지 못했습니다. 아래에서 직접 선택해주세요.', f };
+  if (course.target === 'government' && state.employeeType !== '공무원') return { ok: false, reason: '이 의무교육은 내가 대상이 아닙니다(공무원만).', f, course };
+  const mine = certNormText(state.employeeName), read = certNormText(f.name);
+  const nameOk = !!read && !!mine && (read === mine || read.includes(mine));
+  if (!nameOk && !it.nameOverride) {
+    return { ok: false, needOverride: true, reason: read ? '이수증의 성명(' + f.name + ')이 내 이름(' + state.employeeName + ')과 다릅니다.' : '이수증에서 성명을 읽지 못했습니다.', f, course };
+  }
+  if (!f.dateIso) return { ok: false, reason: '수료날짜를 읽지 못했습니다.', f, course };
+  if (course.certRequired && !f.number) return { ok: false, reason: '이수증번호를 읽지 못했습니다(이 과정은 필수).', f, course };
+  if (existing.has(course.id + '|' + certOwnKey())) return { ok: false, reason: '이미 제출된 의무교육입니다.', f, course };
+  return { ok: true, f, course };
+}
+
+function myCertRender() {
+  const box = document.getElementById('myCertList');
+  if (!box) return;
+  const existing = certExistingKeys();
+  const courses = Object.values(state.employeeCourseCache || {}).filter(c => !(c.target === 'government' && state.employeeType !== '공무원'));
+  const stLabel = { ready: '대기중', processing: '읽는 중', ocr: 'OCR 인식중', done: '읽기 완료', failed: '실패' };
+  const seenCourse = {};
+  box.innerHTML = myCert.items.map(it => {
+    const badge = it.status === 'done' ? 'badge-ok' : (it.status === 'failed' ? 'badge-no' : 'badge-type');
+    const head = `<div class="my-cert-head"><div>📄 <strong>${escHtml(it.file.name)}</strong> <span class="badge ${badge}">${stLabel[it.status]}</span></div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="myCertRemove(${it.id})">빼기</button></div>`;
+    if (it.status === 'failed') return `<div class="my-cert-item bad">${head}<div class="form-hint" style="color:#b91c1c; margin-top:6px;">${escHtml(it.err)}</div></div>`;
+    if (it.status !== 'done') return `<div class="my-cert-item">${head}</div>`;
+
+    const r = myCertReflectOf(it, existing);
+    const f = r.f;
+    const cell = (lab, v) => `<div><span class="lab">${lab}</span>${v ? escHtml(v) : '<span class="miss">읽지 못함</span>'}</div>`;
+    const grid = `<div class="my-cert-grid">${cell('성명', f.name)}${cell('교육과정(강의명)', f.lecture)}${cell('이수기관', f.org)}${cell('이수일자', f.dateIso)}${cell('이수증번호', f.number)}${cell('이수증 형식', CERT_PRESETS[it.presetIdx].name)}</div>`;
+    const cSel = `<div class="my-cert-row"><span><strong>반영할 의무교육</strong></span><select onchange="myCertSetCourse(${it.id}, this.value)"><option value="">- 선택 -</option>${courses.map(c => `<option value="${c.id}" ${c.id === it.courseId ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('')}</select></div>`;
+    // 같은 의무교육에 대해 이수증을 둘 이상 올리면 첫 번째만 제출됨을 알려준다
+    let dupNote = '';
+    if (r.ok) { if (seenCourse[r.course.id]) { dupNote = '<div class="form-hint" style="color:#b45309;">같은 의무교육의 이수증이 이미 목록에 있어 이 파일은 제출에서 제외됩니다.</div>'; } else seenCourse[r.course.id] = true; }
+    const override = r.needOverride ? `<label class="my-cert-row" style="cursor:pointer;"><input type="checkbox" style="width:auto;" ${it.nameOverride ? 'checked' : ''} onchange="myCertSetOverride(${it.id}, this.checked)" /> 이름이 다르게 읽혔지만 <strong>본인의 이수증이 맞습니다</strong></label>` : '';
+    const res = r.ok ? '<span class="badge badge-ok">제출 가능</span>' : `<span class="badge badge-no">제출 불가</span> <span style="font-size:13px; color:#b91c1c;">${escHtml(r.reason)}</span>`;
+    return `<div class="my-cert-item ${r.ok ? 'ok' : 'bad'}">${head}${grid}${cSel}${override}<div class="my-cert-row">${res}</div>${dupNote}</div>`;
+  }).join('');
+  const canSubmit = myCert.items.some(it => it.status === 'done' && myCertReflectOf(it, existing).ok);
+  const sb = document.getElementById('myCertBtnSubmit'), cb = document.getElementById('myCertBtnClear');
+  if (sb) sb.disabled = !canSubmit;
+  if (cb) cb.disabled = !myCert.items.length;
+}
+
+async function myCertSubmit() {
+  if (myCert.items.some(it => it.status === 'ready' || it.status === 'processing' || it.status === 'ocr')) return alert('아직 읽는 중인 파일이 있습니다. 잠시 후 다시 눌러주세요.');
+  const existing = certExistingKeys();
+  const done = myCert.items.filter(it => it.status === 'done').map(it => ({ it, r: myCertReflectOf(it, existing) }));
+  const seen = new Set(), targets = [];
+  done.filter(x => x.r.ok).forEach(x => { if (!seen.has(x.r.course.id)) { seen.add(x.r.course.id); targets.push(x); } });
+  if (!targets.length) return alert('제출할 수 있는 이수증이 없습니다. 각 이수증 아래의 "제출 불가" 사유를 확인해주세요.');
+  const notOk = myCert.items.length - targets.length;
+  if (!confirm('내 이수현황에 ' + targets.length + '건을 제출합니다.' + (notOk ? '\n(제출 불가·제외 ' + notOk + '건은 저장되지 않고 목록에 남습니다.)' : '') + '\n\n한 번 제출한 기록은 본인이 수정·삭제할 수 없습니다. 제출할까요?')) return;
+
+  const orgRef = db.collection('institutions').doc(state.orgId);
+  const info = { employeeCode: state.employeeCode || '', deptName: state.deptName, team: state.employeeTeam || '', name: state.employeeName };
+  let saved = 0, dupe = 0;
+  const savedItems = [];
+  for (const { it, r } of targets) {
+    const payload = certBuildPayload(it, r, CERT_PRESETS[it.presetIdx], info, true);
+    try { await orgRef.collection('records').doc(recordDocId(r.course.id, info)).set(payload); saved++; savedItems.push(it); }
+    catch (e) { dupe++; }
+  }
+  const sheetMsg = savedItems.length ? await certArchiveSheet(savedItems) : '';
+  alert('제출 완료 ' + saved + '건' + (dupe ? ', 이미 제출되어 건너뜀 ' + dupe + '건' : '') + sheetMsg);
+  myCert.items = myCert.items.filter(it => !savedItems.includes(it));
+  myCertRender();
+  loadEmployeeCourses();
+}
+
 initCertSheetUi();
+initMyCertUi();
 
 </script>
 <script>/*mobile-fontfix-js*/
