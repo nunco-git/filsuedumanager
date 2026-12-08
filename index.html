@@ -473,6 +473,15 @@ table.data-table{font-size:16px !important}
         <button class="btn btn-sm" style="flex:0 0 auto;" onclick="addDepartment()">추가</button>
       </div>
     </div>
+    <div class="card-box hidden" id="facilityCommonPwBox">
+      <h4 style="margin:0 0 6px;">시설 공통 접속 비밀번호</h4>
+      <p class="form-hint" style="margin-top:0;">모든 시설이 <strong>같은 접속 비밀번호</strong>로 들어옵니다. 시설에는 접속 주소와 이 비밀번호를 함께 알려주세요. 영어 소문자와 숫자를 섞은 8자리입니다. (예: abcd1234)</p>
+      <div class="btn-row">
+        <input type="text" id="facilityCommonPwInput" maxlength="8" placeholder="새 공통 접속 비밀번호" autocomplete="off" style="flex:1; padding:10px; border:1px solid #cbd5e1; border-radius:8px;" />
+        <button class="btn btn-sm" style="flex:0 0 auto;" onclick="setFacilityCommonPassword()">설정/변경</button>
+      </div>
+      <p id="facilityCommonPwStatus" class="form-hint"></p>
+    </div>
     <div class="table-wrap"><table class="data-table"><thead><tr><th>부서명</th><th>명단 인원</th><th>접속(등록) 인원</th><th>접속 비밀번호</th><th id="deptSubmitPwHeader" class="hidden">제출 비밀번호</th><th></th></tr></thead><tbody id="deptPwTable"></tbody></table></div>
 
     <div class="section-heading">운영 구조 설정 (3단계 / 2단계)</div>
@@ -900,6 +909,24 @@ async function hashDeptPassword(orgId, deptId, pw, kind) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 function deptPasswordIsSet(d) { return !!(d.passwordHash || d.password); }
+async function hashCommonPassword(orgId, pw) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('ezedu-common:' + orgId), iterations: 100000 }, key, 256);
+  return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function setFacilityCommonPassword() {
+  const el = document.getElementById('facilityCommonPwInput');
+  const pw = el.value.trim();
+  if (!FACILITY_PW_RULE.test(pw)) return alert('영어 소문자와 숫자를 모두 섞어서 8자리로 입력해주세요. (예: abcd1234)');
+  if (!confirm('시설 공통 접속 비밀번호를 "' + pw + '" (으)로 설정할까요?\n\n⚠️ 보안상 설정 후에는 비밀번호를 다시 볼 수 없으니 꼭 기록해 두세요.')) return;
+  try {
+    await db.collection('institutions').doc(state.orgId).update({ facilityPwHash: await hashCommonPassword(state.orgId, pw), facilityPwSetAt: firebase.firestore.FieldValue.serverTimestamp() });
+  } catch (err) { return alert('저장하지 못했습니다: ' + err.message); }
+  el.value = '';
+  alert('공통 접속 비밀번호가 설정되었습니다.\n비밀번호: ' + pw + '\n\n시설에 접속 주소와 함께 안내해주세요.');
+  refreshDeptPasswordTable();
+}
 function submitPasswordIsSet(d) { return !!(d.submitPasswordHash || d.submitPassword); }
 async function submitPasswordMatches(orgId, deptId, data, pw) {
   if (data.hash) return data.hash === await hashDeptPassword(orgId, deptId, pw, 'submit');
@@ -1201,6 +1228,15 @@ async function refreshDeptPasswordTable() {
   const tbody = document.getElementById('deptPwTable');
   const useSubmitPw = state.orgGoogleLoginRequired === false;
   document.getElementById('deptSubmitPwHeader').classList.toggle('hidden', !useSubmitPw);
+  const commonBox = document.getElementById('facilityCommonPwBox');
+  commonBox.classList.toggle('hidden', state.adminIsManager !== true);
+  let commonSet = false;
+  if (state.adminIsManager === true) {
+    commonSet = !!(await orgRef.get()).data().facilityPwHash;
+    document.getElementById('facilityCommonPwStatus').innerHTML = commonSet
+      ? '<span class="badge badge-ok">설정됨</span> 변경하려면 새 비밀번호를 입력하고 [설정/변경]을 누르세요.'
+      : '<span class="badge badge-type">미설정</span> 설정하기 전에는 각 시설이 최초 접속 때 직접 정합니다.';
+  }
   tbody.innerHTML = '';
   deptSnap.forEach(d => {
     const v = d.data();
@@ -1212,7 +1248,7 @@ async function refreshDeptPasswordTable() {
           ? `<td>${submitStatus} <button class="btn btn-sm btn-secondary" onclick="resetSubmitPassword('${d.id}')">초기화</button></td>`
           : `<td><code>${escHtml(v.submitPassword || '-')}</code> <button class="btn btn-sm btn-secondary" onclick="regenSubmitPassword('${d.id}')">재발급</button></td>`)
       : '';
-    const pwCell = v.passwordHash ? '<span class="badge badge-ok">시설에서 설정함</span>'
+    const pwCell = (facilityMode && commonSet && !v.passwordHash && !v.password) ? '<span class="badge badge-ok">공통 비밀번호</span>' : v.passwordHash ? '<span class="badge badge-ok">시설에서 설정함</span>'
       : (v.password ? `<code>${escHtml(v.password)}</code>` : '<span class="badge badge-type">미설정 (최초 접속 시 시설에서 설정)</span>');
     const pwBtn = facilityMode
       ? `<button class="btn btn-sm btn-secondary" onclick="resetDeptPassword('${d.id}')">초기화</button>`
@@ -1734,13 +1770,17 @@ async function handleEmployeeDeptLogin(e) {
   state.deptSubmitData = { plain: d.submitPassword || '', hash: d.submitPasswordHash || '' };
 
   // 2단계 구조의 시설: 접속 비밀번호(항상) · 제출 비밀번호(Google 로그인을 끈 기관)는 시설이 최초 접속 때 직접 설정
-  const needAccess = state.adminIsManager && !deptPasswordIsSet(d);
+  const commonHash = orgDoc.data().facilityPwHash || '';
+  const needAccess = state.adminIsManager && !commonHash && !deptPasswordIsSet(d);
   const needSubmit = state.adminIsManager && !googleRequired && !submitPasswordIsSet(d);
 
   if (!needAccess) {
     if (!pw) return alert('비밀번호를 입력해주세요.');
     let ok = false;
-    try { ok = await deptPasswordMatches(orgDoc.id, deptDoc.id, d, pw); } catch (err) { return alert(err.message); }
+    try {
+      if (state.adminIsManager && commonHash && commonHash === await hashCommonPassword(orgDoc.id, pw)) ok = true;
+      else if (deptPasswordIsSet(d)) ok = await deptPasswordMatches(orgDoc.id, deptDoc.id, d, pw);
+    } catch (err) { return alert(err.message); }
     if (!ok) return alert('부서명 또는 비밀번호가 올바르지 않습니다.');
   }
   if (needAccess || needSubmit) { showFacilitySetupStep(needAccess, needSubmit); return; }
