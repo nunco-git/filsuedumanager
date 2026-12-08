@@ -425,7 +425,7 @@ table.data-table{font-size:16px !important}
 
     <div class="section-heading">부서 · 직원명단 엑셀 업로드</div>
     <p class="section-sub">
-      1행은 머리글로 두고, <strong>"기관명"</strong>과 <strong>"부서명"</strong> 열은 반드시 포함해주세요(이 두 열만 있어도 부서 등록은 가능합니다). 가능하면 <strong>"팀명"·"이름"·"고유번호"(사번 등)·"구분"(공무원/기타)</strong> 열도 함께 채워서 올리면 전체 직원명단까지 한 번에 반영됩니다.
+      1행은 머리글로 두고, <strong>"기관명"</strong>과 <strong>"부서명"</strong> 열은 반드시 포함해주세요(이 두 열만 있어도 부서 등록은 가능합니다). 가능하면 <strong>"팀명"·"이름"·"직종"·"고유번호"(사번 등)·"구분"(공무원/기타)</strong> 열도 함께 채워서 올리면 전체 직원명단까지 한 번에 반영됩니다.
       기관명 칸의 값이 지금 로그인한 기관명과 다른 행은 자동으로 제외되니, 여러 기관이 섞인 전체 명단 파일을 그대로 올려도 안전합니다. 다시 업로드해도 기존 부서 비밀번호와 이미 제출된 이수기록은 그대로 유지되고, 새로운 부서·직원만 추가/갱신됩니다.
     </p>
     <div class="card-box">
@@ -544,19 +544,19 @@ table.data-table{font-size:16px !important}
     <div class="card-box">
       <div class="form-group">
         <label>명단 붙여넣기 (엑셀에서 복사해서 붙여넣기)</label>
-        <textarea id="facilityRosterPaste" rows="5" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px;" placeholder="홍길동&#10;김철수&#9;요양팀&#9;&#9;기타"></textarea>
-        <p class="form-hint">한 줄에 한 명씩, 열 순서는 <strong>이름 · 팀(선택) · 고유번호(선택) · 구분(공무원/기타, 선택)</strong>입니다. 첫 줄이 "이름" 같은 머리글이어도 됩니다.</p>
+        <textarea id="facilityRosterPaste" rows="5" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px;" placeholder="홍길동&#9;요양보호사&#10;김철수&#9;사회복지사&#9;주간팀"></textarea>
+        <p class="form-hint">한 줄에 한 명씩, 열 순서는 <strong>이름 · 직종</strong>(둘 다 <strong>필수</strong>) 다음에 팀(선택) · 고유번호(선택) · 구분(공무원/기타, 선택)입니다. 직종이 비어 있는 줄은 등록되지 않습니다. 첫 줄이 "이름 · 직종" 같은 머리글이어도 됩니다.</p>
       </div>
       <button type="button" class="btn btn-sm" onclick="facilityRosterAddFromPaste()">붙여넣은 명단 등록</button>
       <div class="form-group" style="margin-top:14px;">
         <label>또는 엑셀 파일 올리기</label>
         <input type="file" id="facilityRosterFile" accept=".xlsx,.xls,.csv" />
-        <p class="form-hint">1행 머리글에 "이름"(또는 성명) 열이 있어야 하고, "팀"·"고유번호"·"구분" 열은 있으면 함께 반영됩니다.</p>
+        <p class="form-hint">1행 머리글에 <strong>"이름"(또는 성명)</strong>과 <strong>"직종"</strong> 열이 있어야 하고, "팀"·"고유번호"·"구분" 열은 있으면 함께 반영됩니다.</p>
       </div>
       <button type="button" class="btn btn-excel btn-sm" onclick="facilityRosterAddFromFile()">엑셀로 등록</button>
       <p id="facilityRosterStatus" class="form-hint"></p>
     </div>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th>이름</th><th>팀</th><th>고유번호</th><th>구분</th><th>등록</th><th></th></tr></thead><tbody id="facilityRosterTable"></tbody></table></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>이름</th><th>직종</th><th>팀</th><th>고유번호</th><th>구분</th><th>등록</th><th></th></tr></thead><tbody id="facilityRosterTable"></tbody></table></div>
     </details>
 
     <details class="cert-adv">
@@ -1189,6 +1189,7 @@ async function uploadRoster() {
     const nameCol = findCol(['이름', '성명']);
     const codeCol = findCol(['고유', '사번', '번호']);
     const typeCol = findCol(['구분']);
+    const jobCol = findCol(['직종']);
 
     if (orgCol < 0 || deptCol < 0) {
       statusEl.textContent = '엑셀 1행(머리글)에 "기관명"과 "부서명" 열이 반드시 있어야 합니다.';
@@ -1211,7 +1212,8 @@ async function uploadRoster() {
       let employeeType = state.orgType === 'government' ? '공무원' : '기타';
       if (typeRaw.indexOf('공무원') >= 0) employeeType = '공무원';
       else if (typeRaw) employeeType = '기타';
-      validRows.push({ dept, team, name, code, employeeType });
+      const jobType = jobCol >= 0 && r[jobCol] ? String(r[jobCol]).trim() : '';
+      validRows.push({ dept, team, name, code, employeeType, jobType });
     }
     if (!validRows.length) { statusEl.textContent = '반영할 부서/직원 데이터를 찾지 못했습니다.'; return; }
 
@@ -1241,7 +1243,7 @@ async function uploadRoster() {
       const deptId = deptByName[r.dept];
       const docId = r.code ? sanitizeDocId('c_' + r.code) : sanitizeDocId('n_' + r.dept + '_' + r.team + '_' + r.name);
       const ref = orgRef.collection('roster').doc(docId);
-      batch.set(ref, { deptId, deptName: r.dept, team: r.team, name: r.name, employeeCode: r.code, employeeType: r.employeeType });
+      batch.set(ref, { deptId, deptName: r.dept, team: r.team, name: r.name, employeeCode: r.code, employeeType: r.employeeType, jobType: r.jobType });
       opCount++;
       if (opCount >= 400) { await batch.commit(); batch = db.batch(); opCount = 0; }
     }
@@ -1615,10 +1617,10 @@ async function downloadCourseResults() {
     return recByNameKey[e.deptName + '|' + (e.team||'') + '|' + e.name] || null;
   }
 
-  const rows = [['부서','팀','이름','고유번호','구분','제출여부','교육과정명(확인값)','이수 사이트','이수기관','이수일자','이수증번호','이수증상 소속','입력방식','제출일시']];
+  const rows = [['부서','팀','이름','고유번호','구분','직종','제출여부','교육과정명(확인값)','이수 사이트','이수기관','이수일자','이수증번호','이수증상 소속','입력방식','제출일시']];
   filteredRoster.forEach(e => {
     const rec = findRecord(e);
-    rows.push([e.deptName, e.team||'', e.name, e.employeeCode||'', e.employeeType||'', rec ? '제출' : '미제출',
+    rows.push([e.deptName, e.team||'', e.name, e.employeeCode||'', e.employeeType||'', e.jobType||'', rec ? '제출' : '미제출',
       rec ? rec.courseName : '', rec ? rec.site : '', rec ? rec.certOrg : '', rec ? rec.certDate : '',
       rec ? (rec.certNumber||'') : '', rec ? (rec.certAffiliation||'') : '', rec ? (rec.inputMethod === 'cert' ? '이수증 읽기' : '직접입력') : '', rec ? fmtDate(rec.submittedAt) : '']);
   });
@@ -2999,28 +3001,37 @@ async function myCertSubmit() {
 ===================================================================== */
 let facilityRoster = [];
 
-/* 붙여넣기/엑셀 행(배열의 배열)을 { name, team, code, typeRaw } 목록으로 */
+/* 붙여넣기/엑셀 행(배열의 배열)을 { entries, missing }으로.
+   이름·직종은 필수(직종이 비어 있으면 missing에 담아 등록하지 않음). 팀·고유번호·구분은 선택.
+   머리글이 없으면 열 순서는 이름, 직종, 팀, 고유번호, 구분 */
 function facilityParseRows(rows) {
   const cellOf = (r, i) => (i >= 0 && r[i] != null) ? String(r[i]).trim() : '';
   rows = (rows || []).filter(r => r && r.some(c => String(c == null ? '' : c).trim()));
-  if (!rows.length) return [];
+  if (!rows.length) return { entries: [], missing: [] };
   const first = rows[0].map(c => String(c == null ? '' : c).trim());
-  const find = kws => first.findIndex(h => kws.some(k => h.indexOf(k) >= 0));
-  let nameCol = find(['이름', '성명', '직원', '종사자']), teamCol = find(['팀']), codeCol = find(['고유', '사번']), typeCol = find(['구분']);
+  const hit = (h, kws) => kws.some(k => h.indexOf(k) >= 0);
+  const find = kws => first.findIndex(h => hit(h, kws));
+  let jobCol = find(['직종', '직무']);
+  let nameCol = first.findIndex((h, i) => i !== jobCol && hit(h, ['이름', '성명', '직원', '종사자']));
+  let teamCol = find(['팀']), codeCol = find(['고유', '사번']), typeCol = find(['구분']);
   let body = rows;
-  if (nameCol >= 0) body = rows.slice(1);           // 머리글 있음
-  else { nameCol = 0; teamCol = 1; codeCol = 2; typeCol = 3; }   // 머리글 없음: 이름, 팀, 고유번호, 구분 순서
-  const seen = new Set(), out = [];
+  if (nameCol >= 0 || jobCol >= 0) {            // 머리글 있음
+    body = rows.slice(1);
+    if (nameCol < 0) nameCol = 0;
+  } else { nameCol = 0; jobCol = 1; teamCol = 2; codeCol = 3; typeCol = 4; }   // 머리글 없음
+  const seen = new Set(), entries = [], missing = [];
   body.forEach(r => {
     const name = cellOf(r, nameCol).replace(/\s+/g, '');
     if (!name || name.length > 20) return;
+    const jobType = cellOf(r, jobCol);
+    if (!jobType) { missing.push(name); return; }
     const team = cellOf(r, teamCol), code = cellOf(r, codeCol), typeRaw = cellOf(r, typeCol);
     const k = code ? 'c_' + code : 'n_' + team + '_' + name;
     if (seen.has(k)) return;
     seen.add(k);
-    out.push({ name, team, code, typeRaw });
+    entries.push({ name, jobType, team, code, typeRaw });
   });
-  return out;
+  return { entries, missing };
 }
 
 function facilityRosterAddFromPaste() {
@@ -3040,9 +3051,14 @@ async function facilityRosterAddFromFile() {
   } catch (e) { console.error(e); st.textContent = '엑셀을 읽는 중 오류가 발생했습니다: ' + e.message; }
 }
 
-async function facilitySaveRoster(entries, onDone) {
+async function facilitySaveRoster(parsed, onDone) {
   const st = document.getElementById('facilityRosterStatus');
-  if (!entries.length) { st.textContent = '등록할 이름을 찾지 못했습니다.'; return alert('등록할 이름을 찾지 못했습니다.'); }
+  const entries = parsed.entries, missing = parsed.missing;
+  const missNote = missing.length ? ' 직종이 없어 제외된 ' + missing.length + '명(' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' 등' : '') + ')은 직종을 채워 다시 등록해주세요.' : '';
+  if (!entries.length) {
+    const m = missing.length ? '이름과 직종이 모두 있는 줄이 없습니다.' + missNote : '등록할 이름을 찾지 못했습니다.';
+    st.textContent = m; return alert(m);
+  }
   st.textContent = '등록 중...';
   const orgRef = db.collection('institutions').doc(state.orgId);
   const existing = new Set((state.deptRoster || []).map(p => certPersonKey(p)));
@@ -3055,7 +3071,7 @@ async function facilitySaveRoster(entries, onDone) {
       existing.add(key);
       const employeeType = e.typeRaw ? (e.typeRaw.indexOf('공무원') >= 0 ? '공무원' : '기타') : defType;
       batch.set(orgRef.collection('roster').doc(sanitizeDocId(key)), {
-        deptId: state.deptId, deptName: state.deptName, team: e.team, name: e.name, employeeCode: e.code, employeeType,
+        deptId: state.deptId, deptName: state.deptName, team: e.team, name: e.name, jobType: e.jobType, employeeCode: e.code, employeeType,
         addedBy: 'facility', addedByUid: state.uid || ''
       });
       added++; pending++;
@@ -3067,7 +3083,8 @@ async function facilitySaveRoster(entries, onDone) {
     const msg = '명단을 저장하지 못했습니다: ' + err.message + '\n(권한 오류라면 총괄관리자에게 Firestore 보안 규칙 설정을 요청해주세요.)';
     st.textContent = msg; return alert(msg);
   }
-  st.textContent = '완료: ' + added + '명 등록' + (already ? ', 이미 등록되어 건너뜀 ' + already + '명' : '') + '.';
+  st.textContent = '완료: ' + added + '명 등록' + (already ? ', 이미 등록되어 건너뜀 ' + already + '명' : '') + '.' + missNote;
+  if (missing.length) alert('일부만 등록되었습니다.' + missNote);
   if (onDone) onDone();
   await loadDeptRosterCache();
   await facilityRosterRefresh();
@@ -3088,10 +3105,10 @@ async function facilityRosterRefresh() {
   document.getElementById('facilityRosterCount').textContent = facilityRoster.length + '명';
   if (!facilityRoster.length) wrap.open = true;
   document.getElementById('facilityRosterTable').innerHTML = facilityRoster.map(p => `<tr>
-    <td>${escHtml(p.name)}</td><td>${escHtml(p.team || '')}</td><td>${escHtml(p.employeeCode || '')}</td><td>${escHtml(p.employeeType || '')}</td>
+    <td>${escHtml(p.name)}</td><td>${escHtml(p.jobType || '')}</td><td>${escHtml(p.team || '')}</td><td>${escHtml(p.employeeCode || '')}</td><td>${escHtml(p.employeeType || '')}</td>
     <td>${p.addedBy === 'facility' ? '시설 등록' : '총괄관리자 등록'}</td>
     <td>${p.addedBy === 'facility' ? `<button type="button" class="btn btn-sm btn-danger" onclick="facilityRosterDelete('${escHtml(p.id)}')">삭제</button>` : ''}</td></tr>`).join('')
-    || '<tr><td colspan="6" style="text-align:center; color:#94a3b8;">등록된 종사자가 없습니다. 위에서 명단을 등록해주세요.</td></tr>';
+    || '<tr><td colspan="7" style="text-align:center; color:#94a3b8;">등록된 종사자가 없습니다. 위에서 명단을 등록해주세요.</td></tr>';
 }
 
 async function facilityRosterDelete(id) {
