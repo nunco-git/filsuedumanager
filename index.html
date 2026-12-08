@@ -393,6 +393,30 @@ table.data-table{font-size:16px !important}
       </div>
 
       <div id="empRegisterStep" class="hidden" style="margin-top:16px;">
+        <div id="regSimpleFields" class="hidden">
+          <div class="status-banner info">이름과 직종만 입력하면 됩니다.</div>
+          <div id="regPickWrap" class="hidden">
+            <div class="form-group">
+              <label>이미 명단에 등록되어 있다면 — 내 이름 선택 (건너뛰기)</label>
+              <select id="regPickRoster" onchange="regPickRosterChange()"></select>
+            </div>
+            <div class="form-hint" style="margin:-6px 0 12px;">이름을 고르면 아래 칸이 자동으로 채워집니다. 그대로 [시작하기]를 누르세요.</div>
+          </div>
+          <div class="form-group"><label>이름</label><input type="text" id="regSimpleName" autocomplete="off" /></div>
+          <div class="form-group"><label>직종</label><input type="text" id="regSimpleJob" placeholder="예: 요양보호사, 사회복지사, 간호조무사" autocomplete="off" /></div>
+          <div class="btn-row">
+            <button type="button" class="btn" onclick="confirmSimpleProfile()">시작하기</button>
+            <button type="button" class="btn btn-secondary hidden" id="regSkipBtn" onclick="confirmSimpleProfile(true)">이미 입력했어요 · 건너뛰고 시작하기</button>
+          </div>
+          <details class="cert-adv" style="margin-top:14px;">
+            <summary>다른 종사자도 한꺼번에 등록하기 (엑셀 붙여넣기) — 이미 했다면 건너뛰세요</summary>
+            <p class="form-hint">엑셀에서 <strong>이름, 직종</strong> 두 열을 복사해서 아래에 붙여넣으세요. (머리글이 있어도, 없어도 됩니다)</p>
+            <textarea id="regBulkPaste" rows="5" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px;" placeholder="홍길동&#9;요양보호사&#10;김철수&#9;사회복지사"></textarea>
+            <div class="btn-row" style="margin-top:8px;"><button type="button" class="btn btn-excel btn-sm" onclick="regBulkAdd()">붙여넣은 명단 등록</button></div>
+            <p id="regBulkStatus" class="form-hint"></p>
+          </details>
+        </div>
+        <div id="regFullFields">
         <div class="status-banner info">인사발령으로 부서가 바뀌었다면 아래 정보를 새로 확인해주세요.</div>
         <div class="form-group"><label>팀(선택)</label><input type="text" id="regTeam" /></div>
         <div class="form-group"><label>이름</label><input type="text" id="regName" required /></div>
@@ -402,6 +426,7 @@ table.data-table{font-size:16px !important}
           <select id="regEmpType"><option value="공무원">공무원</option><option value="기타">기타</option></select>
         </div>
         <button type="button" class="btn" onclick="confirmEmployeeProfile()">확인하고 시작하기</button>
+        </div>
       </div>
     </div>
 
@@ -1868,6 +1893,7 @@ async function verifyEmployeeSubmitPassword() {
     document.getElementById('regName').value = '';
     document.getElementById('regEmpId').value = '';
     document.getElementById('regEmpType').value = state.orgType === 'government' ? '공무원' : '기타';
+    await setupRegisterStep(null);
   } catch (err) {
     alert('본인 확인 실패: ' + err.message);
   }
@@ -1896,9 +1922,67 @@ async function startEmployeeGoogleLogin() {
       document.getElementById('regEmpId').value = '';
       document.getElementById('regEmpType').value = state.orgType === 'government' ? '공무원' : '기타';
     }
+    await setupRegisterStep(profileSnap.exists ? profileSnap.data() : null);
   } catch (err) {
     alert('로그인 실패: ' + err.message);
   }
+}
+
+// 2단계 구조(시설이 직접 등록): 이름·직종만 받는 간단 화면
+async function setupRegisterStep(profile) {
+  const simple = state.adminIsManager === true;
+  document.getElementById('regSimpleFields').classList.toggle('hidden', !simple);
+  document.getElementById('regFullFields').classList.toggle('hidden', simple);
+  if (!simple) return;
+  document.getElementById('regSimpleName').value = profile ? (profile.name || '') : '';
+  document.getElementById('regSimpleJob').value = profile ? (profile.jobType || '') : '';
+  document.getElementById('regSkipBtn').classList.toggle('hidden', !(profile && profile.name && profile.jobType));
+  document.getElementById('regBulkStatus').textContent = '';
+  try { await loadDeptRosterCache(); } catch (e) { console.error(e); state.deptRoster = []; }
+  regRenderPick();
+}
+function regRenderPick() {
+  const list = (state.deptRoster || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const sel = document.getElementById('regPickRoster');
+  document.getElementById('regPickWrap').classList.toggle('hidden', !list.length);
+  sel.innerHTML = '<option value="">— 선택하세요 —</option>' + list.map((p, i) => `<option value="${i}">${escHtml(p.name)}${p.jobType ? ' · ' + escHtml(p.jobType) : ''}</option>`).join('');
+  sel._list = list;
+}
+function regPickRosterChange() {
+  const sel = document.getElementById('regPickRoster');
+  const p = sel.value === '' ? null : (sel._list || [])[+sel.value];
+  if (!p) return;
+  document.getElementById('regSimpleName').value = p.name;
+  document.getElementById('regSimpleJob').value = p.jobType || '';
+}
+function regBulkAdd() {
+  const txt = document.getElementById('regBulkPaste').value;
+  if (!txt.trim()) return alert('엑셀에서 이름·직종을 복사해 붙여넣어주세요.');
+  const rows = txt.split(/\r?\n/).map(line => line.split(/\t|,/));
+  facilitySaveRoster(facilityParseRows(rows), () => { document.getElementById('regBulkPaste').value = ''; }, { statusId: 'regBulkStatus', light: true });
+}
+async function confirmSimpleProfile(skip) {
+  const name = document.getElementById('regSimpleName').value.trim().replace(/\s+/g, '');
+  const job = document.getElementById('regSimpleJob').value.trim();
+  if (!name) return alert('이름을 입력해주세요.');
+  if (!job) return alert('직종을 입력해주세요.');
+  // 명단에 없으면 이 사람도 명단에 추가
+  const key = employeeMatchKey({ employeeCode: '', deptName: state.deptName, team: '', name });
+  const known = (state.deptRoster || []).some(p => certPersonKey(p) === key);
+  if (!known && !skip) {
+    try {
+      await db.collection('institutions').doc(state.orgId).collection('roster').doc(sanitizeDocId(key)).set({
+        deptId: state.deptId, deptName: state.deptName, team: '', name, jobType: job, employeeCode: '',
+        employeeType: state.orgType === 'government' ? '공무원' : '기타', addedBy: 'facility', addedByUid: state.uid || ''
+      });
+    } catch (e) { console.error(e); }
+  }
+  document.getElementById('regName').value = name;
+  document.getElementById('regTeam').value = '';
+  document.getElementById('regEmpId').value = '';
+  document.getElementById('regEmpType').value = state.orgType === 'government' ? '공무원' : '기타';
+  state.employeeJobType = job;
+  await confirmEmployeeProfile();
 }
 
 async function confirmEmployeeProfile() {
@@ -1911,6 +1995,7 @@ async function confirmEmployeeProfile() {
   const orgRef = db.collection('institutions').doc(state.orgId);
   await orgRef.collection('employees').doc(state.uid).set({
     deptId: state.deptId, deptName: state.deptName, team, name, employeeCode, employeeType,
+    ...(state.adminIsManager === true && state.employeeJobType ? { jobType: state.employeeJobType } : {}),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: true });
 
@@ -1931,7 +2016,7 @@ async function loadDeptRosterCache() {
     orgRef.collection('employees').where('deptId', '==', state.deptId).get()
   ]);
   const byKey = {};
-  rosterSnap.forEach(d => { const v = d.data(); byKey[employeeMatchKey({ employeeCode: v.employeeCode, deptName: v.deptName, team: v.team, name: v.name })] = { name: v.name, team: v.team||'', employeeCode: v.employeeCode||'' }; });
+  rosterSnap.forEach(d => { const v = d.data(); byKey[employeeMatchKey({ employeeCode: v.employeeCode, deptName: v.deptName, team: v.team, name: v.name })] = { name: v.name, team: v.team||'', employeeCode: v.employeeCode||'', jobType: v.jobType||'' }; });
   empSnap.forEach(d => { const v = d.data(); const key = employeeMatchKey({ employeeCode: v.employeeCode, deptName: v.deptName, team: v.team, name: v.name }); if (!byKey[key]) byKey[key] = { name: v.name, team: v.team||'', employeeCode: v.employeeCode||'' }; });
   state.deptRoster = Object.values(byKey);
 }
@@ -3251,8 +3336,9 @@ async function facilityRosterAddFromFile() {
   } catch (e) { console.error(e); st.textContent = '엑셀을 읽는 중 오류가 발생했습니다: ' + e.message; }
 }
 
-async function facilitySaveRoster(parsed, onDone) {
-  const st = document.getElementById('facilityRosterStatus');
+async function facilitySaveRoster(parsed, onDone, opts) {
+  opts = opts || {};
+  const st = document.getElementById(opts.statusId || 'facilityRosterStatus');
   const entries = parsed.entries, missing = parsed.missing;
   const missNote = missing.length ? ' 직종이 없어 제외된 ' + missing.length + '명(' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' 등' : '') + ')은 직종을 채워 다시 등록해주세요.' : '';
   if (!entries.length) {
@@ -3287,6 +3373,7 @@ async function facilitySaveRoster(parsed, onDone) {
   if (missing.length) alert('일부만 등록되었습니다.' + missNote);
   if (onDone) onDone();
   await loadDeptRosterCache();
+  if (opts.light) { regRenderPick(); return; }
   await facilityRosterRefresh();
   populateCertSheetCourses();
   renderBulkRows();
